@@ -1,0 +1,199 @@
+--// SERVIÇOS
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local Debris = game:GetService("Debris")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+--// WINDUI
+local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+_G.WindUI = WindUI
+
+--// JANELA PRINCIPAL
+local Window = WindUI:CreateWindow({
+    Title = "DevClient",
+    Icon = "terminal",
+    Author = "DeveloperOFC123",
+    Theme = "Dark",
+    Size = UDim2.fromOffset(580, 460),
+})
+
+WindUI:Notify({
+    Title = "DevClient",
+    Content = "Hub carregado com sucesso por " .. player.DisplayName,
+    Duration = 3,
+    Icon = "shield",
+})
+
+--// ABAS
+local tabs = {}
+tabs.Admin = Window:Tab({Title = "Admin", Icon = "skull"})
+tabs.Troll = Window:Tab({Title = "Troll", Icon = "smile"})
+tabs.Anime = Window:Tab({Title = "Anime", Icon = "star"})
+tabs.Proibidos = Window:Tab({Title = "Proibidos", Icon = "alert"})
+tabs.Visuais = Window:Tab({Title = "Visuais", Icon = "eye"})
+tabs.Ranks = Window:Tab({Title = "Ranks", Icon = "crown"})
+tabs.Creditos = Window:Tab({Title = "Créditos", Icon = "user"})
+
+--// HUB USERS
+local hubUsers = {}
+hubUsers[player.Name] = true
+
+--// JOGADOR SELECIONADO
+local selectedPlayer
+
+-- Função para criar dropdown atualizado em cada aba
+local function criarDropdown(tab)
+    local names = {}
+    for _, plr in ipairs(Players:GetPlayers()) do
+        table.insert(names, plr.Name)
+    end
+    tab:Dropdown({
+        Title = "Selecionar Jogador",
+        Values = names,
+        Multi = false,
+        Callback = function(value)
+            selectedPlayer = Players:FindFirstChild(value)
+        end
+    })
+end
+
+-- Inicializar dropdown em todas as abas
+for _, tab in pairs(tabs) do
+    criarDropdown(tab)
+    Players.PlayerAdded:Connect(function() criarDropdown(tab) end)
+    Players.PlayerRemoving:Connect(function() criarDropdown(tab) end)
+end
+
+--// FUNÇÃO SAFE
+local function safe(fn)
+    local ok, err = pcall(fn)
+    if not ok then warn("[DevClient]", err) end
+end
+
+--// FUNÇÕES DE EFEITO
+local function applyEffect(target, command, args)
+    if not target then return end
+    local char = target.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+
+    if command == "kill" then if hum then hum.Health = 0 end
+    elseif command == "kick" then safe(function() target:Kick("Você foi expulso do servidor!") end)
+    elseif command == "bring" then if root and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then root.CFrame = player.Character.HumanoidRootPart.CFrame + Vector3.new(2,0,0) end
+    elseif command == "tp" then if root and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then player.Character.HumanoidRootPart.CFrame = root.CFrame + Vector3.new(2,0,0) end
+    elseif command == "explode" then if root then local explosion = Instance.new("Explosion") explosion.BlastRadius = 10 explosion.Position = root.Position explosion.Parent = workspace end
+    elseif command == "jail" then if root then local jail = Instance.new("Part") jail.Size = Vector3.new(8,8,8) jail.Anchored = true jail.Position = root.Position jail.BrickColor = BrickColor.new("Really black") jail.Transparency = 0.3 jail.Parent = workspace Debris:AddItem(jail, 15) end
+    elseif command == "unjail" then for _, part in pairs(workspace:GetChildren()) do if part:IsA("Part") and part.BrickColor == BrickColor.new("Really black") then part:Destroy() end end
+    elseif command == "freeze" then if hum then hum.WalkSpeed = 0 hum.JumpPower = 0 end
+    elseif command == "unfreeze" then if hum then hum.WalkSpeed = 16 hum.JumpPower = 50 end
+    elseif command == "speed" then if hum then hum.WalkSpeed = tonumber(args[1]) or 100 end
+    elseif command == "fly" then loadstring(game:HttpGet("https://raw.githubusercontent.com/XNEOFF/FlyGuiV3/main/FlyGuiV3.txt"))()
+    elseif command == "noclip" then if char then for _, part in pairs(char:GetDescendants()) do if part:IsA("BasePart") then part.CanCollide = false end end end
+    elseif command == "flash" then local flash = Instance.new("ScreenGui", target:WaitForChild("PlayerGui")) local frame = Instance.new("Frame", flash) frame.Size = UDim2.new(1,0,1,0) frame.BackgroundColor3 = Color3.fromRGB(255,255,255) frame.BackgroundTransparency = 0 game.Debris:AddItem(flash,0.3)
+    elseif command == "view" then local cam = workspace.CurrentCamera if hum then cam.CameraSubject = hum cam.CameraType = Enum.CameraType.Custom end
+    elseif command == "unview" then local cam = workspace.CurrentCamera cam.CameraSubject = player.Character and player.Character:FindFirstChildOfClass("Humanoid") cam.CameraType = Enum.CameraType.Custom
+    elseif command == "invis" then if char then for _, part in pairs(char:GetDescendants()) do if part:IsA("BasePart") then part.Transparency = 1 end end end
+    elseif command == "visible" or command == "vis" then if char then for _, part in pairs(char:GetDescendants()) do if part:IsA("BasePart") then part.Transparency = 0 end end end
+    elseif command == "particle" then local particle = Instance.new("ParticleEmitter") particle.Parent = root Debris:AddItem(particle,5)
+    elseif command == "jumpscare" then
+        local gui = Instance.new("ScreenGui", target:WaitForChild("PlayerGui"))
+        local img = Instance.new("ImageLabel", gui)
+        img.Size = UDim2.new(1,0,1,0)
+        img.BackgroundTransparency = 1
+        img.Image = "rbxassetid://110941051056693"
+        local sound = Instance.new("Sound", gui)
+        sound.SoundId = "rbxassetid://89776991866892"
+        sound.Volume = 10
+        sound:Play()
+        Debris:AddItem(gui,5)
+    elseif command == "nuke" then
+        if root then
+            for i=1,5 do
+                local nuke = Instance.new("Explosion")
+                nuke.Position = root.Position + Vector3.new(math.random(-10,10),0,math.random(-10,10))
+                nuke.BlastRadius = 30
+                nuke.BlastPressure = 500000
+                nuke.Parent = workspace
+            end
+        end
+    elseif command == "domain" then
+        if root then
+            root.Anchored = true
+            root.Position = Vector3.new(0,500,0)
+            Debris:AddItem(root,5)
+        end
+    end
+end
+
+--// VERIFY
+local function verifyPlayer(target)
+    if not target then
+        WindUI:Notify({Title="Erro", Content="Nenhum jogador selecionado!", Duration=3})
+        return
+    end
+    local usando = hubUsers[target.Name]
+    local emoji = usando and "✅" or "❌"
+    local msg = emoji .. target.Name .. emoji .. " " .. (usando and "usa o Hub" or "não usa o Hub")
+    WindUI:Notify({Title="Verify", Content=msg, Duration=4})
+end
+
+--// FUNÇÃO PARA CRIAR BOTÕES EM QUALQUER ABA
+local function criarBotoes(tab, listaComandos)
+    for _, c in ipairs(listaComandos) do
+        tab:Button({
+            Title = c[1],
+            Callback = function()
+                if not selectedPlayer then
+                    WindUI:Notify({Title="Erro", Content="Selecione um jogador!", Duration=3})
+                    return
+                end
+                if c[2] == "verify" then
+                    verifyPlayer(selectedPlayer)
+                else
+                    applyEffect(selectedPlayer, c[2], {})
+                end
+            end
+        })
+    end
+end
+
+--// COMANDOS ORGANIZADOS POR ABA
+local adminCommands = {{"Kill","kill"},{"Kick","kick"},{"Bring","bring"},{"TP","tp"},{"Freeze","freeze"},{"Unfreeze","unfreeze"},{"Jail","jail"},{"Unjail","unjail"},{"Explode","explode"},{"Speed","speed"},{"Verify","verify"},{"Fly","fly"},{"Noclip","noclip"},{"Flash","flash"},{"View","view"},{"Unview","unview"}}
+local trollCommands = {{"Jumpscare","jumpscare"},{"Particle","particle"}}
+local animeCommands = {{"Rasengan","rasengan"},{"Chidori","chidori"}}
+local proibidosCommands = {{"Nuke","nuke"},{"Domain","domain"}}
+local visuaisCommands = {{"Invis","invis"},{"Visible","visible"},{"Noclip","noclip"}}
+local ranksCommands = {{"RankUP","rankup"},{"RankDown","rankdown"}}
+local creditosCommands = {{"Créditos","creditos"}}
+
+--// CRIAR BOTÕES
+criarBotoes(tabs.Admin, adminCommands)
+criarBotoes(tabs.Troll, trollCommands)
+criarBotoes(tabs.Anime, animeCommands)
+criarBotoes(tabs.Proibidos, proibidosCommands)
+criarBotoes(tabs.Visuais, visuaisCommands)
+criarBotoes(tabs.Ranks, ranksCommands)
+criarBotoes(tabs.Creditos, creditosCommands)
+
+--// ADICIONAR BOTÃO FLYGUI DIRETO NA ABA ADMIN
+tabs.Admin:Button({
+    Title = "Abrir FlyGui",
+    Callback = function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/XNEOFF/FlyGuiV3/main/FlyGuiV3.txt"))()
+    end
+})
+
+--// NOTIFICAÇÃO INICIAL
+WindUI:Notify({
+    Title = "DevClient",
+    Content = "Hub carregado com todas as abas e comandos corrigidos! Jumpscare e Nuke atualizados!",
+    Duration = 4,
+    Icon = "shield",
+})
+
+--// MANUTENÇÃO DO DROPDOWN AO ADICIONAR/REMOVER JOGADORES
+for _, tab in pairs(tabs) do
+    Players.PlayerAdded:Connect(function() criarDropdown(tab) end)
+    Players.PlayerRemoving:Connect(function() criarDropdown(tab) end)
+end
